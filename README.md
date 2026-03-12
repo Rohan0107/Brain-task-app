@@ -1,91 +1,152 @@
-DevOps Practice Project – Dist Directory
+# Brain Tasks App — Production Deployment
 
-This repository contains the production-ready build files (dist folder) for DevOps practice and deployment exercises.
+##  Project Overview
+This project deploys a React application (Brain Tasks App) to a production-ready state using Docker, AWS ECR, Kubernetes (EKS), CodeBuild, CodePipeline, and CloudWatch.
 
-It is intentionally structured to help learners focus on CI/CD pipelines, hosting, containerization, and infrastructure setup rather than application development.
+**GitHub Repository:** https://github.com/Rohan0107/Brain-task-app
 
-📁 What This Repository Contains
+**Live Application URL:** http://k8s-default-braintas-880bbf14cb-f37ee619adfee1fc.elb.ap-south-1.amazonaws.com
 
-dist/ – Compiled and production-ready static files
+**Load Balancer ARN:** k8s-default-braintas-880bbf14cb-f37ee619adfee1fc.elb.ap-south-1.amazonaws.com
 
-HTML
+---
 
-CSS
+##  Tech Stack
+- **Frontend:** React (Vite)
+- **Containerization:** Docker + Nginx
+- **Container Registry:** AWS ECR
+- **Orchestration:** Kubernetes on AWS EKS
+- **CI/CD:** AWS CodePipeline + CodeBuild
+- **Monitoring:** AWS CloudWatch
+- **Version Control:** GitHub
 
-JavaScript
+---
 
-Assets (images, fonts, etc.)
+##  Project Structure
+```
+Brain-Tasks-App/
+├── dist/                   # Built React app
+├── Dockerfile              # Docker configuration
+├── deployment.yaml         # Kubernetes deployment manifest
+├── service.yaml            # Kubernetes service manifest
+├── buildspec.yml           # CodeBuild build specification
+└── README.md               # Project documentation
+```
 
-These files are ready to deploy to:
+---
 
-Web servers (Nginx / Apache)
+## Setup Instructions
 
-Cloud platforms (AWS S3, Azure Blob, GCP Storage)
+### Prerequisites
+- Docker installed
+- AWS CLI configured
+- kubectl installed
+- eksctl installed
+- AWS Account with appropriate permissions
 
-Containerized environments (Docker + Nginx)
+### Step 1 — Clone the Repository
+```bash
+git clone https://github.com/Rohan0107/Brain-task-app.git
+cd Brain-task-app
+```
 
-Kubernetes clusters
+### Step 2 — Build Docker Image
+```bash
+docker build -t brain-tasks-app .
+docker run -p 3000:80 brain-tasks-app
+```
+Visit http://localhost:3000 to verify the app is running.
 
-CI/CD pipeline demonstrations
+### Step 3 — Push to AWS ECR
+```bash
+#Login to ECR
+aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin 837133225005.dkr.ecr.ap-south-1.amazonaws.com
 
-🎯 Purpose of This Repository
+#Tag and push
+docker tag brain-tasks-app:latest 837133225005.dkr.ecr.ap-south-1.amazonaws.com/brain-tasks-app:latest
+docker push 837133225005.dkr.ecr.ap-south-1.amazonaws.com/brain-tasks-app:latest
+```
 
-This repository is designed for:
+# Step 4 — Deploy to EKS
+```bash
+#Connect to cluster
+aws eks update-kubeconfig --name brain-tasks-cluster --region ap-south-1
 
-DevOps beginners
+#Deploy
+kubectl apply -f deployment.yaml
+kubectl apply -f service.yaml
 
-CI/CD practice
+#Verify
+kubectl get pods
+kubectl get svc
+```
 
-Deployment pipeline testing
+---
 
-Docker & Kubernetes deployment exercises
+#CI/CD Pipeline Explanation
 
-Web server configuration practice
+The pipeline automates the entire build and deployment process:
 
-Reverse proxy and load balancer setup
+```
+GitHub Push
+    ↓
+CodePipeline Triggered
+    ↓
+CodeBuild — Builds Docker image & pushes to ECR
+    ↓
+Deploy Stage — Applies deployment.yaml to EKS cluster
+    ↓
+App Updated on Kubernetes
+```
 
-The goal is to simulate real-world deployment scenarios using already built application files.
+#Pipeline Stages:
+1. **Source** — Monitors GitHub repo for changes on `main` branch
+2. **Build** — CodeBuild runs `buildspec.yml` to build and push Docker image to ECR
+3. **Deploy** — CodePipeline applies Kubernetes manifests to EKS cluster using kubectl
 
-❓ Why is there NO package.json?
+#buildspec.yml Explanation:
+- **pre_build** — Logs into AWS ECR
+- **build** — Builds Docker image and tags it
+- **post_build** — Pushes image to ECR repository
 
-You may notice that this repository does not include:
+---
 
-package.json
+## ☸️ Kubernetes Configuration
 
-node_modules
+#deployment.yaml
+Defines how the app runs in Kubernetes:
+- 1 replica of the app container
+- Uses the ECR image
+- Exposes port 80
 
-Source code (src/)
+#service.yaml
+Exposes the app to the internet:
+- Type: LoadBalancer
+- Creates an AWS Load Balancer automatically
+- Routes traffic from port 80 to the container
 
-Build tools configuration
+---
 
-✅ Reason:
+#Monitoring
+CloudWatch is used to monitor:
+- **Build logs** — `/aws/codebuild/brain-tasks-build`
+- **EKS control plane logs** — API server, authenticator, scheduler
+- **Application logs** — via kubectl logs
 
-This repository only contains the final production build output (dist), not the development source code.
+---
 
-In a typical project:
+#Cleanup
+To avoid AWS charges after the project:
+```bash
+# Delete Kubernetes resources
+kubectl delete svc brain-tasks-service
+kubectl delete deployment brain-tasks-app
 
-Developers write source code.
+# Delete EKS cluster
+eksctl delete cluster --name brain-tasks-cluster --region ap-south-1
+```
 
-The project is built using tools like:
+---
 
-Node.js
-
-Webpack
-
-Vite
-
-React (or other frameworks)
-
-A dist/ folder is generated.
-
-Only the production build is deployed to servers.
-
-This repository represents step 4 only.
-
-Since this is already the compiled output:
-
-No dependencies are required
-
-No build process is required
-
-No package.json is needed
+#Screenshots
+Screenshots of each component are attached in the submission document.
